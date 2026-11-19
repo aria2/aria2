@@ -19,7 +19,7 @@ jobs:
       - name: Configure project with CMake build tool
         uses: threeal/cmake-action@v2.1.0
         with: 
-          source-dir: ${{ github.workspace }}  # results inside the aria2 directory
+          source-dir: ${{ github.workspace }}
           build-dir: ${{ github.workspace }}/../build/
           options: |
             openssl=true
@@ -31,11 +31,11 @@ jobs:
       
       - name: Print the content of the build's directory
         run: |
-          ls -la ${{ github.workspace }}/../build/
+          ls -la $GITHUB_WORKSPACE/../build/
           
       - name: Build the man page and the html docs
         run: |
-          cd ${{ github.workspace }}/../build/
+          cd $GITHUB_WORKSPACE/../build/
           make -j man
           make -j html
 
