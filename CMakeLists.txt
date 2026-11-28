@@ -47,7 +47,7 @@ set(EXTRALIBS)
 
 if(MSVC) # check if the host is about to run in windows with mingw compiler
     set(win_build TRUE)
-    set(EXTRALIBS "-lws2_32 -lwsock32 -lgdi32 -lwinmm -liphlpapi -lpsapi ${EXTRALIBS}")
+    set(EXTRALIBS " -lws2_32 -lwsock32 -lgdi32 -lwinmm -liphlpapi -lpsapi ${EXTRALIBS}")
 
     # Define _POSIX_C_SOURCE to 1. This makes {asc,local}time_r
     # available from <time.h> even without (un)helpful interference
@@ -231,11 +231,19 @@ if(libz)
 
         set(save_LIBS "${CMAKE_REQUIRED_LIBRARIES}")
         set(CMAKE_REQUIRED_LIBRARIES "${ZLIB_LIBRARIES} ${CMAKE_REQUIRED_LIBRARIES}")
-        check_symbol_exists(gzbuffer "zlib.h" HAVE_GZBUFFER)  # TODOm: gzsetparams function ? Should also check this one
+
+        check_symbol_exists(gzbuffer "zlib.h" HAVE_GZBUFFER)
         if(HAVE_GZBUFFER)
             message("The gzbuffer found")
             writeToConfigFile(HAVE_GZBUFFER 1 "Define to 1 if you have the `gzbuffer' function.")
         endif()
+
+        check_symbol_exists(gzsetparams "zlib.h" HAVE_GZSETPARAMS)
+        if(HAVE_GZSETPARAMS)
+            message("The gzsetparams found")
+            writeToConfigFile(HAVE_GZSETPARAMS 1 "Defind to 1 if you have the `gzsetparams' function")
+        endif()
+
         set(CMAKE_REQUIRED_LIBRARIES "${save_LIBS}")
 	endif()
 endif()
@@ -457,7 +465,7 @@ endif()
 
 set(have_libnettle FALSE)
 set(have_libgmp FALSE)
-set(have_libcrypt FALSE)
+set(have_libgcrypt FALSE)
 if(NOT have_openssl)
     if(libnettle AND NOT have_nativetls)
         pkg_check_modules(LIBNETTLE REQUIRED "nettle") # sudo apt-get install nettle-dev
@@ -494,22 +502,16 @@ if(NOT have_openssl)
     endif()
 
     if(libgcrypt AND NOT have_nativetls AND NOT have_libnettle)
-    # TODO: lines 507 - 517 from configure.ac file. 
-    # TODO: hard one.
-    # if test "x$with_libgcrypt" = "xyes" &&
-    #         test "x$have_nativetls" != "xyes" &&
-    #         test "x$have_libnettle" != "xyes"; then
-    #         m4_ifdef([AM_PATH_LIBGCRYPT], [AM_PATH_LIBGCRYPT([1.2.4], [have_libgcrypt=yes])], [
-    #         AC_MSG_WARN([configure was generated without libgcrypt detection.  libgcrypt detection is disabled])
-    #         LIBGCRYPT_CFLAGS=
-    #         LIBGCRYPT_LIBS=
-    #         AC_SUBST([LIBGCRYPT_CFLAGS])
-    #         AC_SUBST([LIBGCRYPT_LIBS])
-    #     ])
-    #     if test "x$have_libgcrypt" = "xyes"; then
-    #     AC_DEFINE([HAVE_LIBGCRYPT], [1], [Define to 1 if you have libgcrypt.])
-    #     fi
-    # fi
+        pkg_check_modules(GCRYPT REQUIRED "libgcrypt >= 1.2.4")  # sudo apt-get install libgcrypt20-dev
+        if(GCRYPT_FOUND)
+            check_library_exists(gcrypt gcry_cipher_authenticate "" HAVE_GCRYPT)  # make sure that library exists by checking a typical function
+            if(HAVE_GCRYPT)
+            writeToConfigFile(HAVE_LIBGCRYPT 1 "Define to 1 if you have libgcrypt.")
+            set(have_libgcrypt TRUE)
+            endif()
+        else()
+            message(WARNING "Configure was generated without libgcrypt detection. libgcrypt detection is disabled")
+        endif()
     endif()
 endif()
 
@@ -598,7 +600,7 @@ endif()
 if(have_libgmp)
     set(HAVE_LIBGMP TRUE)
 endif()
-if(libgcrypt)
+if(have_libgcrypt)
     set(HAVE_LIBGCRYPT TRUE)
 endif()
 if(use_md STREQUAL "libgcrypt")
@@ -689,19 +691,15 @@ if(have_libssh2)
     set(HAVE_LIBSSH2 TRUE)
 endif()
 
-if(CMAKE_HOST_SOLARIS)
+if(CMAKE_SYSTEM_NAME STREQUAL "SunOS")
+    set(save_LIBS "${CMAKE_REQUIRED_LIBRARIES}")
+    check_symbol_exists(getaddrinfo "nsl.h;socket.h" HAVE_GETADDRINFO)
 
-    set(save_LIBS "${CMAKE_REQUIRED_LIBS}")
-    # TODOm: should recheck the below case that is for solaris OS
-    # case "$host" in
-    # *solaris*)
-    #     save_LIBS=$LIBS
-    #     LIBS=
-    #     AC_SEARCH_LIBS([getaddrinfo], [nsl socket], [], [$save_LIBS])
-    #     EXTRALIBS="$LIBS $EXTRALIBS"
-    #     LIBS=$save_LIBS
-    #     ;;
-    # esac
+    if(HAVE_GETADDRINFO)
+        string(APPEND EXTRALIBS " nsl socket ${CMAKE_REQUIRED_LIBRARIES}")
+    endif()
+
+    set(CMAKE_REQUIRED_LIBRARIES ${save_LIBS})
 endif()
 
 check_include_file(alloca.h HAVE_ALLOCA_HEADER)
@@ -818,17 +816,24 @@ if(have_timespec)
     writeToConfigFile(HAVE_A2_STRUCT_TIMESPEC 1 "Define to 1 if the system has the type `struct timespec'.")
 endif()
 
-find_package(Gettext 0.19)  # apt-get install gettext, if doesn't exist in the system
-find_package(Intl)
-if(NOT Gettext_FOUND OR NOT Intl_FOUND)
-    message(WARNING "The gettext or libintl was NOT found: Install it with: sudo apt-get install gettext")
-    # TODOm: check here if I need to put #define into config.h file
+find_package(Gettext 0.19)  # apt-get install gettext
+if(NOT Gettext_FOUND)
+    message(WARNING "The gnu-gettext was NOT found")
+else()
+    writeToConfigFile(HAVE_GETTEXT 1 "Define if the GNU gettext() function is already present or preinstalled.")
+endif()
+
+find_package(Intl) # apt-get install gettext
+if(NOT Intl_FOUND)
+    message(WARNING "The libintl was NOT found")
 endif()
 
 # verify that libintl.h header exists
 check_include_file(libintl.h LIBINTL_EXISTS)
 if(NOT LIBINTL_EXISTS)
     message(WARNING "Header libintl.h not found")
+else()
+    writeToConfigFile(HAVE_LIBINTL_H 1 "Define to 1 if you have the <libintl.h> header file.")
 endif()
 
 check_cxx_symbol_exists(error_at_line "error.h" HAVE_ERROR_AT_LINE)
@@ -1428,8 +1433,6 @@ if(doc)
     add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/doc)
 endif()
 
-# AC_SUBST([bashcompletiondir]) # TODO: uses the AM_CONDITIONAL actually uses AC_SUBST but set it like this for searching purposes in order to be able to find it
-
 if(ARIA2_STATIC)
     string(APPEND EXTRALDFLAGS " -all-static")
     if(NOT CMAKE_HOST_SYSTEM_NAME STREQUAL MSVC OR NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Mingw" OR NOT CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
@@ -1441,15 +1444,9 @@ if(win_build AND libaria2)
     # Creating dll needs this
     string(APPEND EXTRALDFLAGS " -no-undefined")
 endif()
-# TODO: the respective substitution should be done with cofigure_file() command
-# AC_SUBST([EXTRACFLAGS])
-# AC_SUBST([EXTRACXXFLAGS])
-# AC_SUBST([EXTRACPPFLAGS])
-# AC_SUBST([EXTRALDFLAGS])
-# AC_SUBST([EXTRALIBS])
 
 set(save_CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
-# I should check this, with foreach() loop, in the test project I have
+# TODOm: I should check this, with foreach() loop, in the test project I have
 if(werror)
     include(CheckCompilerFlag)
     check_compiler_flag(CXX -Wall HAVE_WALL_FLAG)
@@ -1587,7 +1584,7 @@ ${buildTests};\
 ${bashcompletiondir};\
 ${ARIA2_STATIC}")
 
-# TODOm: currently BUILD_SHARED_LIBS set to TRUE, but this shoud change to
+# TODOm: currently BUILD_SHARED_LIBS sets to TRUE, but this should change to
 # be able to build both shared and static types of library
 
 printBuildOptions(printKeys printValues)
