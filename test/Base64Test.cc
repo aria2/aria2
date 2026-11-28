@@ -93,6 +93,15 @@ void Base64Test::testDecode()
 
   s = "/w==";
   CPPUNIT_ASSERT_EQUAL(std::string(1, -1), base64::decode(s.begin(), s.end()));
+
+  // Bytes with the high bit set are not part of the base64 alphabet
+  // and must be skipped like any other garbage character.
+  s = "TWF\xffu";
+  CPPUNIT_ASSERT_EQUAL(std::string("Man"), base64::decode(s.begin(), s.end()));
+
+  s = "SGVs\x80""bG8gV29y\xc3\xa9""bGQ=";
+  CPPUNIT_ASSERT_EQUAL(std::string("Hello World"),
+                       base64::decode(s.begin(), s.end()));
 }
 
 void Base64Test::testLongString()
