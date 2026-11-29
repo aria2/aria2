@@ -1,8 +1,18 @@
 name: aria2 workflow
 
 on:
+  push:
   workflow_dispatch:
     inputs:
+      platform:
+        description: "Choose platform to run"
+        required: true
+        options:
+          - ubuntu-22.04
+          - macos-15
+        default:
+          ubuntu-22.04
+
       cmake_options:
         description: 'Enter the cmake options with the -Dvar=value structure'
         required: true
@@ -23,33 +33,19 @@ on:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
+# || (github.event_name == 'workflow_dispatch' && inputs.platform == 'ubuntu-22.04')
 jobs:
-  build:
-    strategy:
-      matrix:
-          os: [ubuntu-22.04]
-          compiler: [gcc, clang]
-          crypto: [openssl, gnutls]
-          bittorrent: [with-bt, without-bt]
-          exclude:
-          - os: macos-14
-            crypto: gnutls
-          - crypto: openssl
-            bittorrent: without-bt
-
-    runs-on: ${{ matrix.os }}
+  build-aria2-manually-ubuntu22:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.platform == 'ubuntu-22.04' }}
+    runs-on: ubuntu-latest
+    container: 
+      image: ghcr.io/marrinosnis/aria2-ubuntu-docker-image-build:v1.0
 
     steps:
-      - name: Checkout aria2 project
+      - name: Checkout aria2 repository
         uses: actions/checkout@v7
-      
-      - name: Linx setup
-        if: runner.os == 'Linux'
-        container:
-          image: ghcr.io/marrinosnis/aria2-ubuntu-docker-image-build:v1.0
-       
-      - name: Configure project with CMake build tool
+
+      - name: Configure aria2 project with cmake
         uses: threeal/cmake-action@v2.1.0
         with: 
           source-dir: ${{ github.workspace }}
@@ -66,17 +62,93 @@ jobs:
         with:
           name: aria2-build-artifact
           path: ${{ env.artifacts_build_path }}
-      - name: Check the content of the cmake_builds string
+
+  build-aria2-linux:
+    if: ${{ github.event_name == 'push' }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            crypto_openssl: true
+            crypto_gnutls: false
+            bittorrent: false
+          
+          - os: ubuntu-22.04
+            crypto_openssl: false
+            crypto_gnutls: true
+            bittorrent: true
+
+          - os: ubuntu-22.04
+            crypto_opensll: false
+            crypto_gnutls: true
+            bittorrent: false
+
+    runs-on: ${{ matrix.os }}
+    container: 
+      image: ghcr.io/marrinosnis/aria2-ubuntu-docker-image-build:v1.0
+    
+    steps:
+      - name: Checkout aria2 project
+        uses: actions/checkout@v7
+      
+      # The manual values, will taken into account only when dispatch will run
+      - name: Configure project with CMake build tool
+        uses: threeal/cmake-action@v2.1.0
+        with: 
+          source-dir: ${{ github.workspace }}
+          build-dir: ${{ github.workspace }}/../build/
+          options: |
+            openssl=${{ matrix.crypto_openssl }}
+            gnutls=${{ matrix.crypto_gnutls }}
+            bittorrent=${{ matrix.bittorrent }}
+
+
+      - name: Define build directory path to gh environment variable (workaround for gh issue actions/upload-artifact#176)
         run: |
-          echo "The value is ${{ inputs.cmake_options }} check here"
+          echo "artifacts_build_path=$(realpath $GITHUB_WORKSPACE/../build)" >> $GITHUB_ENV
+
+      - name: Upload artifacts with the build's src content
+        uses: actions/upload-artifact@v7
+        with:
+          name: aria2-build-artifact
+          path: ${{ env.artifacts_build_path }}
+        # - name: Setting Linux env
+        #   run: |
+        #     echo "Linux env is running"
   
+  build-aria2-macOS:
+    if: ${{ github.event_name == 'push' }}
+    strategy:
+      matrix:
+        os: [macos-15]
+        compiler: [clang]
+        crypto: [openssl, gnutls]
+        bittorrent: [with-bt, without-bt]
+        exclude:
+        - os: macos-15
+          crypto: gnutls
+        - crypto: openssl
+          bittorrent: without-bt
+
+    runs-on: macos-latest
+
+    steps:
+      # - name: Setup for Macos-15
+      #   run: |
+      #     brew install cmake cppunit gettext openssl libssh2 c-ares sqlite3 \
+      #     pkg-config libtool
+      - name: Setting macOS-15
+        run: |
+          echo "This is a message from a mcos env"
+
+
   build_docs:
-    needs: build
+    needs: [build-aria2-linux, build-aria2-macOS]
     if: ${{ inputs.build_docs }}
     uses: ./.github/workflows/build_docs.yml
     
   build_tests:
-    needs: build
+    needs: [build-aria2-linux, build-aria2-macOS]
     if: ${{ inputs.build_tests }}
     uses: ./.github/workflows/build_tests.yml
     with:
