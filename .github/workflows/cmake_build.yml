@@ -26,14 +26,29 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/marrinosnis/aria2-ubuntu-docker-image-build:v1.0
-    
+    strategy:
+      matrix:
+          os: [ubuntu-22.04]
+          compiler: [gcc, clang]
+          crypto: [openssl, gnutls]
+          bittorrent: [with-bt, without-bt]
+          exclude:
+          - os: macos-14
+            crypto: gnutls
+          - crypto: openssl
+            bittorrent: without-bt
+
+    runs-on: ${{ matrix.os }}
+
     steps:
       - name: Checkout aria2 project
         uses: actions/checkout@v7
       
+      - name: Linx setup
+        if: runner.os == 'Linux'
+        container:
+          image: ghcr.io/marrinosnis/aria2-ubuntu-docker-image-build:v1.0
+       
       - name: Configure project with CMake build tool
         uses: threeal/cmake-action@v2.1.0
         with: 
