@@ -137,12 +137,18 @@ jobs:
 
   build_docs:
     needs: [build-aria2-linux, build-aria2-macOS, build-aria2-manually-ubuntu22]
-    if: ${{ inputs.build_docs }}
+    if: |
+      inputs.build_docs && !cancelled() && 
+      (needs.build-aria2-linux.result == 'success' || needs.build-aria2-macOS.result == 'success' || needs.build-aria2-manually-ubuntu22.result == 'success')
+
     uses: ./.github/workflows/build_docs.yml
     
   build_tests:
     needs: [build-aria2-linux, build-aria2-macOS, build-aria2-manually-ubuntu22]
-    if: ${{ inputs.build_tests }}
+    if: |
+      inputs.build_tests && !cancelled() && 
+      (needs.build-aria2-linux.result == 'success' || needs.build-aria2-macOS.result == 'success' || needs.build-aria2-manually-ubuntu22.result == 'success')
+
     uses: ./.github/workflows/build_tests.yml
     with:
       path: main/path/for/tests
