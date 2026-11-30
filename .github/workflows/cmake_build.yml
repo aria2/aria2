@@ -33,7 +33,7 @@ on:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-# || (github.event_name == 'workflow_dispatch' && inputs.platform == 'ubuntu-22.04')
+
 jobs:
   build-aria2-manually-ubuntu22:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.platform == 'ubuntu-22.04' }}
@@ -79,7 +79,7 @@ jobs:
             bittorrent: true
 
           - os: ubuntu-22.04
-            crypto_opensll: false
+            crypto_openssl: false
             crypto_gnutls: true
             bittorrent: false
 
@@ -112,9 +112,6 @@ jobs:
         with:
           name: aria2-build-artifact
           path: ${{ env.artifacts_build_path }}
-        # - name: Setting Linux env
-        #   run: |
-        #     echo "Linux env is running"
   
   build-aria2-macOS:
     if: ${{ github.event_name == 'push' }}
@@ -133,22 +130,18 @@ jobs:
     runs-on: macos-latest
 
     steps:
-      # - name: Setup for Macos-15
-      #   run: |
-      #     brew install cmake cppunit gettext openssl libssh2 c-ares sqlite3 \
-      #     pkg-config libtool
       - name: Setting macOS-15
         run: |
           echo "This is a message from a mcos env"
 
 
   build_docs:
-    needs: [build-aria2-linux, build-aria2-macOS]
+    needs: [build-aria2-linux, build-aria2-macOS, build-aria2-manually-ubuntu22]
     if: ${{ inputs.build_docs }}
     uses: ./.github/workflows/build_docs.yml
     
   build_tests:
-    needs: [build-aria2-linux, build-aria2-macOS]
+    needs: [build-aria2-linux, build-aria2-macOS, build-aria2-manually-ubuntu22]
     if: ${{ inputs.build_tests }}
     uses: ./.github/workflows/build_tests.yml
     with:
