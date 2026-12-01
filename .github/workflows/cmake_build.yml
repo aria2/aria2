@@ -17,7 +17,7 @@ on:
         description: 'Enter the cmake options with the -Dvar=value structure'
         required: true
         type: string
-        default: 'openssl=true bittorrent=true libaria2=true websocket=true BUILD_SHARED_LIBS=on'
+        default: 'openssl=true bittorrent=true libaria2=true BUILD_SHARED_LIBS=on'
 
       build_tests:
         description: 'Set to true to enable the build tests job'
