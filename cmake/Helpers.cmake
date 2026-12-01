@@ -26,7 +26,7 @@ endfunction()
 # custom function, that creates config.h file at CMAKE_BUILD_BINARY_DIR that contains the definitions
 # from CMakeLists.txt files
 # try to imitate in a nice way the AC_CONFIG_HEADERS() from autotools build tool
-function(writeToConfigFile definition value message)
+function(writeToConfigFile definition value message pathToGenerate)
     set(content [==[
 /* @message@ */
 ]==])
@@ -47,6 +47,6 @@ function(writeToConfigFile definition value message)
         string(CONFIGURE "${content}" content @ONLY)
     endif()
 
-        file(APPEND "${PROJECT_SOURCE_DIR}/src/config.h" ${content})
+        file(APPEND "${pathToGenerate}/config.h" ${content})
 
 endfunction()
