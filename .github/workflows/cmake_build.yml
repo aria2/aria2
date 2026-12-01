@@ -115,29 +115,32 @@ jobs:
           name: aria2-build-artifact
           path: ${{ env.artifacts_build_path }}
   
-  build-aria2-macOS:
-    if: ${{ github.event_name == 'push' }}
-    strategy:
-      matrix:
-        os: [macos-15]
-        compiler: [clang]
-        crypto: [openssl, gnutls]
-        bittorrent: [with-bt, without-bt]
-        exclude:
-        - os: macos-15
-          crypto: gnutls
-        - crypto: openssl
-          bittorrent: without-bt
+# comment out for now, as there is no runner with macos-15/latest 
+# to test the build of aria2. Relative issue: https://github.com/actions/runner-images/issues/15291
+  # build-aria2-macOS:
+  #   if: ${{ github.event_name == 'push' }}
+  #   strategy:
+  #     matrix:
+  #       os: [macos-15]
+  #       compiler: [clang]
+  #       crypto: [openssl, gnutls]
+  #       bittorrent: [with-bt, without-bt]
+  #       exclude:
+  #       - os: macos-15
+  #         crypto: gnutls
+  #       - crypto: openssl
+  #         bittorrent: without-bt
 
-    runs-on: macos-latest
+  #   runs-on: macos-latest
 
-    steps:
-      - name: Setting macOS-15
-        run: |
-          echo "This is a message from a mcos env"
+  #   steps:
+  #     - name: Setting macOS-15
+  #       run: |
+  #         echo "Message from a macOS env"
 
+  # include this into below needs[] list: build-aria2-macOS
   build_docs:
-    needs: [build-aria2-linux, build-aria2-macOS, build-aria2-manually-ubuntu22]
+    needs: [build-aria2-linux, build-aria2-manually-ubuntu22]
     if: | # any of the job that depends on, should be success to run. Not all of them simultaneously
       inputs.build_docs && !cancelled() && 
       (needs.build-aria2-linux.result == 'success' || 
@@ -146,8 +149,9 @@ jobs:
       )
     uses: ./.github/workflows/build_docs.yml
     
+  # include this into below needs[] list: build-aria2-macOS
   build_tests:
-    needs: [build-aria2-linux, build-aria2-macOS, build-aria2-manually-ubuntu22]
+    needs: [build-aria2-linux, build-aria2-manually-ubuntu22]
     if: | # any of the job that depends on, should be success to run. Not all of them simultaneously
       inputs.build_tests && !cancelled() && 
       (needs.build-aria2-linux.result == 'success' ||

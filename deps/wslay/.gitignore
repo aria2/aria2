@@ -12,6 +12,7 @@ autom4te.cache/
 config.guess
 config.h
 config.h.in
+lib/includes/config.h
 config.log
 config.status
 config.sub
