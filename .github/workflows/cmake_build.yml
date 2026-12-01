@@ -91,7 +91,7 @@ jobs:
       - name: Checkout aria2 project
         uses: actions/checkout@v7
       
-      # The manual values, will taken into account only when dispatch will run
+      # The manual values, will be taken into account only when dispatch will run
       - name: Configure project with CMake build tool
         uses: threeal/cmake-action@v2.1.0
         with: 
@@ -134,20 +134,24 @@ jobs:
         run: |
           echo "This is a message from a mcos env"
 
-
   build_docs:
     needs: [build-aria2-linux, build-aria2-macOS, build-aria2-manually-ubuntu22]
-    if: |
+    if: | # any of the job that depends on, should be success to run. Not all of them simultaneously
       inputs.build_docs && !cancelled() && 
-      (needs.build-aria2-linux.result == 'success' || needs.build-aria2-macOS.result == 'success' || needs.build-aria2-manually-ubuntu22.result == 'success')
-
+      (needs.build-aria2-linux.result == 'success' || 
+       needs.build-aria2-macOS.result == 'success' || 
+       needs.build-aria2-manually-ubuntu22.result == 'success'
+      )
     uses: ./.github/workflows/build_docs.yml
     
   build_tests:
     needs: [build-aria2-linux, build-aria2-macOS, build-aria2-manually-ubuntu22]
-    if: |
+    if: | # any of the job that depends on, should be success to run. Not all of them simultaneously
       inputs.build_tests && !cancelled() && 
-      (needs.build-aria2-linux.result == 'success' || needs.build-aria2-macOS.result == 'success' || needs.build-aria2-manually-ubuntu22.result == 'success')
+      (needs.build-aria2-linux.result == 'success' ||
+       needs.build-aria2-macOS.result == 'success' ||
+       needs.build-aria2-manually-ubuntu22.result == 'success'
+      )
 
     uses: ./.github/workflows/build_tests.yml
     with:
