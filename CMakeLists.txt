@@ -31,8 +31,8 @@ if(EXISTS ${PROJECT_SOURCE_DIR}/src/config.h)
     file(REMOVE ${PROJECT_SOURCE_DIR}/src/config.h)
 endif()
 
-if(EXISTS ${PROJECT_SOURCE_DIR}/deps/wslay/config.h)
-    file(REMOVE ${PROJECT_SOURCE_DIR}/deps/wslay/config.h)
+if(EXISTS ${PROJECT_SOURCE_DIR}/deps/wslay/lib/includes/config.h)
+    file(REMOVE ${PROJECT_SOURCE_DIR}/deps/wslay/lib/includes/config.h)
 endif()
 
 writeToConfigFile(PACKAGE "\"${PROJECT_NAME}\"" "Name of the package" "${PROJECT_SOURCE_DIR}/src")

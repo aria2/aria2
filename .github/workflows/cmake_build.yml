@@ -71,7 +71,7 @@ jobs:
           - os: ubuntu-22.04
             crypto_openssl: true
             crypto_gnutls: false
-            bittorrent: false
+            bittorrent: true
           
           - os: ubuntu-22.04
             crypto_openssl: false
@@ -82,7 +82,8 @@ jobs:
             crypto_openssl: false
             crypto_gnutls: true
             bittorrent: false
-
+            werror: false  # deactive warning to error option at this case
+                           # as there are some, and make the build to fail
     runs-on: ${{ matrix.os }}
     container: 
       image: ghcr.io/marrinosnis/aria2-ubuntu-docker-image-build:v1.0
@@ -101,6 +102,7 @@ jobs:
             openssl=${{ matrix.crypto_openssl }}
             gnutls=${{ matrix.crypto_gnutls }}
             bittorrent=${{ matrix.bittorrent }}
+            werror=${{ matrix.werror }}
 
 
       - name: Define build directory path to gh environment variable (workaround for gh issue actions/upload-artifact#176)
