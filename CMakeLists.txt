@@ -1597,3 +1597,8 @@ printBuildOptions(printKeys printValues)
 # If multiple compiler flags need to be set, they need to be specified as a single string, not as a list.
 # CMake will not properly handle flag variables if their contents contain semicolons, which is what a
 # list would be turned into if specified by the project
+
+
+add_custom_target(aria2Help
+    COMMAND ${CMAKE_COMMAND} -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/printHelp.cmake"
+)
