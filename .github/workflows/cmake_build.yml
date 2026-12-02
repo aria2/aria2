@@ -1,0 +1,164 @@
+name: aria2 workflow
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Choose platform to run"
+        required: true
+        options:
+          - ubuntu-22.04
+          - macos-15
+        default:
+          ubuntu-22.04
+
+      cmake_options:
+        description: 'Enter the cmake options with the -Dvar=value structure'
+        required: true
+        type: string
+        default: 'openssl=true bittorrent=true libaria2=true BUILD_SHARED_LIBS=on'
+
+      build_tests:
+        description: 'Set to true to enable the build tests job'
+        required: true
+        type: boolean
+        default: false
+
+      build_docs:
+        description: 'Set to true to build the docs for the aria2'
+        required: false
+        type: boolean
+        default: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build-aria2-manually-ubuntu22:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.platform == 'ubuntu-22.04' }}
+    runs-on: ubuntu-latest
+    container: 
+      image: ghcr.io/marrinosnis/aria2-ubuntu-docker-image-build:v1.0
+
+    steps:
+      - name: Checkout aria2 repository
+        uses: actions/checkout@v7
+
+      - name: Configure aria2 project with cmake
+        uses: threeal/cmake-action@v2.1.0
+        with: 
+          source-dir: ${{ github.workspace }}
+          build-dir: ${{ github.workspace }}/../build/
+          options: |
+            ${{ inputs.cmake_options }}
+
+      - name: Define build directory path to gh environment variable (workaround for gh issue actions/upload-artifact#176)
+        run: |
+          echo "artifacts_build_path=$(realpath $GITHUB_WORKSPACE/../build)" >> $GITHUB_ENV
+
+      - name: Upload artifacts with the build's src content
+        uses: actions/upload-artifact@v7
+        with:
+          name: aria2-build-artifact
+          path: ${{ env.artifacts_build_path }}
+
+  build-aria2-linux:
+    if: ${{ github.event_name == 'push' }}
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            crypto_openssl: true
+            crypto_gnutls: false
+            bittorrent: true
+          
+          - os: ubuntu-22.04
+            crypto_openssl: false
+            crypto_gnutls: true
+            bittorrent: true
+
+          - os: ubuntu-22.04
+            crypto_openssl: false
+            crypto_gnutls: true
+            bittorrent: false
+            werror: false  # deactive warning to error option at this case
+                           # as there are some, and make the build to fail
+    runs-on: ${{ matrix.os }}
+    container: 
+      image: ghcr.io/marrinosnis/aria2-ubuntu-docker-image-build:v1.0
+    
+    steps:
+      - name: Checkout aria2 project
+        uses: actions/checkout@v7
+      
+      # The manual values, will be taken into account only when dispatch will run
+      - name: Configure project with CMake build tool
+        uses: threeal/cmake-action@v2.1.0
+        with: 
+          source-dir: ${{ github.workspace }}
+          build-dir: ${{ github.workspace }}/../build/
+          options: |
+            openssl=${{ matrix.crypto_openssl }}
+            gnutls=${{ matrix.crypto_gnutls }}
+            bittorrent=${{ matrix.bittorrent }}
+            werror=${{ matrix.werror }}
+
+
+      - name: Define build directory path to gh environment variable (workaround for gh issue actions/upload-artifact#176)
+        run: |
+          echo "artifacts_build_path=$(realpath $GITHUB_WORKSPACE/../build)" >> $GITHUB_ENV
+
+      - name: Upload artifacts with the build's src content
+        uses: actions/upload-artifact@v7
+        with:
+          name: aria2-build-artifact
+          path: ${{ env.artifacts_build_path }}
+  
+# comment out for now, as there is no runner with macos-15/latest 
+# to test the build of aria2. Relative issue: https://github.com/actions/runner-images/issues/15291
+  # build-aria2-macOS:
+  #   if: ${{ github.event_name == 'push' }}
+  #   strategy:
+  #     matrix:
+  #       os: [macos-15]
+  #       compiler: [clang]
+  #       crypto: [openssl, gnutls]
+  #       bittorrent: [with-bt, without-bt]
+  #       exclude:
+  #       - os: macos-15
+  #         crypto: gnutls
+  #       - crypto: openssl
+  #         bittorrent: without-bt
+
+  #   runs-on: macos-latest
+
+  #   steps:
+  #     - name: Setting macOS-15
+  #       run: |
+  #         echo "Message from a macOS env"
+
+  # include this into below needs[] list: build-aria2-macOS
+  build_docs:
+    needs: [build-aria2-linux, build-aria2-manually-ubuntu22]
+    if: | # any of the job that depends on, should be success to run. Not all of them simultaneously
+      inputs.build_docs && !cancelled() && 
+      (needs.build-aria2-linux.result == 'success' || 
+       needs.build-aria2-macOS.result == 'success' || 
+       needs.build-aria2-manually-ubuntu22.result == 'success'
+      )
+    uses: ./.github/workflows/build_docs.yml
+    
+  # include this into below needs[] list: build-aria2-macOS
+  build_tests:
+    needs: [build-aria2-linux, build-aria2-manually-ubuntu22]
+    if: | # any of the job that depends on, should be success to run. Not all of them simultaneously
+      inputs.build_tests && !cancelled() && 
+      (needs.build-aria2-linux.result == 'success' ||
+       needs.build-aria2-macOS.result == 'success' ||
+       needs.build-aria2-manually-ubuntu22.result == 'success'
+      )
+
+    uses: ./.github/workflows/build_tests.yml
+    with:
+      path: main/path/for/tests
