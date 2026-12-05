@@ -393,13 +393,13 @@ void ConsoleStatCalc::calculateStat(const DownloadEngine* e)
       auto str = o.str(color);
       global::cout()->write(str.c_str());
     }
-    global::cout()->flush();
   }
   else {
     auto str = o.str(false);
     global::cout()->write(str.c_str());
     global::cout()->write("\n");
   }
+  global::cout()->flush();
 }
 
 } // namespace aria2
