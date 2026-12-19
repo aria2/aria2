@@ -141,6 +141,11 @@ HTTP/FTP/SFTP Options
     then you'd get HTTP proxy ``http://proxy`` with user ``user`` and password
     ``pass``.
 
+    Avoid putting real proxy passwords in URLs or command-line
+    arguments. They may be saved in your shell history. If you use a
+    configuration file to supply proxy credentials, restrict access to
+    the file as described in the `aria2.conf`_ section.
+
 .. option:: --all-proxy-passwd=<PASSWD>
 
   Set password for :option:`--all-proxy` option.
