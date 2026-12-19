@@ -681,15 +681,12 @@ std::vector<size_t> computeFastSet(const std::string& ipaddr, size_t numPieces,
 
 std::string generatePeerId(const std::string& peerIdPrefix)
 {
-  std::string peerId = peerIdPrefix;
-  unsigned char buf[20];
-  int len = 20 - peerIdPrefix.size();
-  if (len > 0) {
+  std::string peerId = peerIdPrefix.substr(0, PEER_ID_LENGTH);
+  if (peerId.size() < PEER_ID_LENGTH) {
+    unsigned char buf[PEER_ID_LENGTH];
+    size_t len = PEER_ID_LENGTH - peerId.size();
     util::generateRandomData(buf, len);
-    peerId.append(&buf[0], &buf[len]);
-  }
-  if (peerId.size() > 20) {
-    peerId.erase(20);
+    peerId.append(reinterpret_cast<const char*>(buf), len);
   }
   return peerId;
 }
