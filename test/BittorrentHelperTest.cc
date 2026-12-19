@@ -325,6 +325,16 @@ void BittorrentHelperTest::testGetPeerId()
   std::string peerId = generatePeerId("aria2-");
   CPPUNIT_ASSERT(peerId.find("aria2-") == 0);
   CPPUNIT_ASSERT_EQUAL((size_t)20, peerId.size());
+
+  peerId = generatePeerId("");
+  CPPUNIT_ASSERT_EQUAL((size_t)20, peerId.size());
+
+  std::string exactPrefix(20, 'a');
+  CPPUNIT_ASSERT_EQUAL(exactPrefix, generatePeerId(exactPrefix));
+
+  std::string longPrefix = "123456789012345678901234";
+  CPPUNIT_ASSERT_EQUAL(std::string("12345678901234567890"),
+                       generatePeerId(longPrefix));
 }
 
 void BittorrentHelperTest::testGetPeerAgent()
