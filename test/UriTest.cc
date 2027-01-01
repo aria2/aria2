@@ -475,6 +475,12 @@ void UriTest::testJoinUri()
   CPPUNIT_ASSERT_EQUAL(std::string("http://base/d/dir/file?q=k"),
                        joinUri("http://base/d/f", "dir/file?q=k"));
 
+  CPPUNIT_ASSERT_EQUAL(std::string("http://base/d/f?q=k"),
+                       joinUri("http://base/d/f", "?q=k"));
+
+  CPPUNIT_ASSERT_EQUAL(std::string("http://base/d/f?"),
+                       joinUri("http://base/d/f?old", "?"));
+
   CPPUNIT_ASSERT_EQUAL(std::string("dir/file"), joinUri("baduri", "dir/file"));
 
   CPPUNIT_ASSERT_EQUAL(std::string("http://base/a/b/d/file"),
