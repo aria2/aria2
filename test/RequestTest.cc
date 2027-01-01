@@ -261,6 +261,10 @@ void RequestTest::testRedirectUri_uriNormalization()
   CPPUNIT_ASSERT(req.redirectUri("../new2nd/bar?b"));
   CPPUNIT_ASSERT_EQUAL(std::string("http://host/redir4/new2nd/bar?b"),
                        req.getCurrentUri());
+
+  CPPUNIT_ASSERT(req.redirectUri("?next=1#fragment"));
+  CPPUNIT_ASSERT_EQUAL(std::string("http://host/redir4/new2nd/bar?next=1"),
+                       req.getCurrentUri());
 }
 
 void RequestTest::testGetURIHost()

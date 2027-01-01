@@ -374,6 +374,11 @@ std::string joinUri(const std::string& baseUri, const std::string& uri)
       break;
     }
   }
+  // A query-only reference inherits the entire base path (RFC 3986, 5.2.2).
+  if (!uri.empty() && uri[0] == '?') {
+    bus.query.assign(uri.begin(), qend);
+    return construct(bus);
+  }
   std::string::const_iterator end;
   for (end = uri.begin(); end != qend; ++end) {
     if (*end == '?') {
